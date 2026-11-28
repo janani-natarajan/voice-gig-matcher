@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Gig Matcher</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 24px; background: #f7f8fa; color: #1f2937; }
+    h1 { margin-bottom: 4px; }
+    .subtitle { color: #6b7280; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    select, input { width: 100%; padding: 10px; margin: 8px 0 14px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; }
+    .mic-btn { width: 100%; padding: 16px; font-size: 16px; font-weight: 600; border: none; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
+    .mic-btn.recording { background: #dc2626; }
+    .status { margin-top: 12px; font-size: 14px; color: #374151; min-height: 20px; }
+    .error { color: #dc2626; font-weight: 500; }
+    .worker-item { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .hire-btn { margin-top: 8px; padding: 6px 12px; border: none; border-radius: 6px; background: #16a34a; color: #fff; cursor: pointer; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Voice-First Gig Work Matcher</h1>
+  <p class="subtitle">Speak in your language to create a worker profile. Contractors match instantly.</p>
+
+  <div class="grid">
+    <!-- Worker View -->
+    <div class="card">
+      <h2>Worker: Speak to Register</h2>
+      <label for="lang">Language</label>
+      <select id="lang">
+        <option value="en-IN">English (India)</option>
+        <option value="ta-IN">Tamil (தமிழ்)</option>
+        <option value="hi-IN">Hindi (हिन्दी)</option>
+      </select>
+
+      <button id="micBtn" class="mic-btn">Tap & Speak</button>
+      <p style="font-size: 13px; color: #6b7280; margin-top: 10px;">
+        Example: "I am a plumber available for the next 2 days in Velachery"
+      </p>
+      <div id="status" class="status"></div>
+    </div>
+
+    <!-- Contractor View -->
+    <div class="card">
+      <h2>Contractor: Available Workers</h2>
+      <input id="search" type="text" placeholder="Filter by role or location (e.g., Plumber, Velachery)" />
+      <div id="workerList"></div>
+    </div>
+  </div>
+
+  <script>
+    const micBtn = document.getElementById("micBtn");
+    const statusEl = document.getElementById("status");
+    const langEl = document.getElementById("lang");
+    const searchEl = document.getElementById("search");
+    const workerList = document.getElementById("workerList");
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    async function loadWorkers() {
+      const q = encodeURIComponent(searchEl.value);
+      const res = await fetch(`/api/workers?role=${q}`);
+      const workers = await res.json();
+      if (!workers.length) {
+        workerList.innerHTML = "<p style='color:#6b7280;'>No workers registered yet.</p>";
+        return;
+      }
+      workerList.innerHTML = workers.map(w => `
+        <div class="worker-item">
+          <span class="badge">${w.role}</span>
+          <p style="margin: 6px 0 2px;"><strong>Location:</strong> ${w.location}</p>
+          <p style="margin: 2px 0;"><strong>Availability:</strong> ${w.availability}</p>
+          <p style="margin: 4px 0; font-size: 12px; color: #6b7280;">"${w.transcript}"</p>
+          <button class="hire-btn" onclick="alert('Calling ${w.role} in ${w.location}...')">Call & Hire</button>
+        </div>
+      `).join("");
+    }
+
+    micBtn.addEventListener("click", () => {
+      if (!SpeechRecognition) {
+        statusEl.innerHTML = "<span class='error'>Web Speech API is not supported in this browser. Use Chrome.</span>";
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = langEl.value;
+      recognition.interimResults = false;
+
+      micBtn.classList.add("recording");
+      micBtn.textContent = "Listening...";
+      statusEl.textContent = "Speak now...";
+
+      recognition.onresult = async (event) => {
+        const transcript = event.results[0][0].transcript;
+        statusEl.textContent = `Heard: "${transcript}" — Processing...`;
+
+        const res = await fetch("/api/voice-profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript, language: langEl.value })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          statusEl.innerHTML = `<span class="error">${data.error}</span>`;
+        } else {
+          statusEl.textContent = `Profile created: ${data.role} in ${data.location} (${data.availability})`;
+          loadWorkers();
+        }
+      };
+
+      recognition.onerror = (e) => {
+        statusEl.innerHTML = `<span class="error">Voice error: ${e.error}</span>`;
+      };
+
+      recognition.onend = () => {
+        micBtn.classList.remove("recording");
+        micBtn.textContent = "Tap & Speak";
+      };
+
+      recognition.start();
+    });
+
+    searchEl.addEventListener("input", loadWorkers);
+    loadWorkers();
+  </script>
+</body>
+</html>
