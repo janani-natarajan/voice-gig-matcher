@@ -13,18 +13,35 @@ const workerList = document.getElementById("workerList");
 const workerCount = document.getElementById("workerCount");
 const toastEl = document.getElementById("toast");
 
+const openSignInBtn = document.getElementById("openSignInBtn");
+const signInModal = document.getElementById("signInModal");
+const closeSignInBtn = document.getElementById("closeSignInBtn");
+const signInForm = document.getElementById("signInForm");
+const userNameInput = document.getElementById("userNameInput");
+const userPhoneInput = document.getElementById("userPhoneInput");
+const signInError = document.getElementById("signInError");
+
 const langPills = document.querySelectorAll(".lang-pill");
 const filterChips = document.querySelectorAll(".chip");
 
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 let selectedLang = "en-IN";
+let currentUser = JSON.parse(localStorage.getItem("niraUser") || "null");
 
 const SAMPLES = {
   "en-IN": '"I am a plumber available for the next 2 days in Velachery"',
   "ta-IN": '"நான் வேளச்சேரியில் எலக்ட்ரீஷியன், நாளை வேலைக்கு வர முடியும்"',
   "hi-IN": '"मैं एक बढ़ई हूँ, अगले 3 दिन के लिए उपलब्ध हूँ"'
 };
+
+function updateSignInUI() {
+  if (currentUser) {
+    openSignInBtn.textContent = `${currentUser.name} (${currentUser.phone})`;
+  } else {
+    openSignInBtn.textContent = "Sign In";
+  }
+}
 
 function showToast(message) {
   toastEl.textContent = message;
@@ -37,6 +54,58 @@ function setStatus(message, isError = false) {
   statusBox.classList.toggle("error", isError);
   statusEl.textContent = message;
 }
+
+// Sign-In Modal handlers
+openSignInBtn.addEventListener("click", () => {
+  if (currentUser) {
+    userNameInput.value = currentUser.name;
+    userPhoneInput.value = currentUser.phone;
+  }
+  signInError.classList.add("hidden");
+  signInModal.classList.remove("hidden");
+});
+
+closeSignInBtn.addEventListener("click", () => {
+  signInModal.classList.add("hidden");
+});
+
+signInModal.addEventListener("click", (e) => {
+  if (e.target === signInModal) {
+    signInModal.classList.add("hidden");
+  }
+});
+
+signInForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  signInError.classList.add("hidden");
+
+  const name = userNameInput.value.trim();
+  const phone = userPhoneInput.value.trim();
+
+  try {
+    const res = await fetch("/api/signin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, phone })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      signInError.textContent = data.error || "Sign-in failed.";
+      signInError.classList.remove("hidden");
+      return;
+    }
+
+    currentUser = data;
+    localStorage.setItem("niraUser", JSON.stringify(currentUser));
+    updateSignInUI();
+    signInModal.classList.add("hidden");
+    showToast(`Signed in as ${currentUser.name}`);
+  } catch {
+    signInError.textContent = "Network error. Please try again.";
+    signInError.classList.remove("hidden");
+  }
+});
 
 // Language selector
 langPills.forEach((pill) => {
@@ -59,6 +128,8 @@ filterChips.forEach((chip) => {
 });
 
 function renderWorkerCard(w) {
+  const safeName = (w.name || "Anonymous").replace(/'/g, "\\'");
+  const safePhone = (w.phone || "Not provided").replace(/'/g, "\\'");
   return `
     <div class="worker-card">
       <div class="card-top">
@@ -66,19 +137,26 @@ function renderWorkerCard(w) {
         <span class="lang-tag">${w.language}</span>
       </div>
       <div class="card-meta">
+        <span><strong>Name:</strong> ${w.name || "Anonymous"}</span>
+        <span><strong>Phone:</strong> ${w.phone || "Not provided"}</span>
         <span><strong>Location:</strong> ${w.location}</span>
         <span><strong>Available:</strong> ${w.availability}</span>
       </div>
       <div class="transcript-quote">"${w.transcript}"</div>
-      <button class="hire-btn" onclick="hireWorker('${w.role.replace(/'/g, "\\'")}', '${w.location.replace(/'/g, "\\'")}')">
-        Call &amp; Hire Now
+      <button class="hire-btn" onclick="hireWorker('${safeName}', '${safePhone}')">
+        Call &amp; Hire Now (${w.phone || "No phone"})
       </button>
     </div>
   `;
 }
 
-window.hireWorker = (role, location) => {
-  showToast(`Connecting you to ${role} in ${location}...`);
+window.hireWorker = (name, phone) => {
+  if (phone && phone !== "Not provided") {
+    showToast(`Calling ${name} at ${phone}...`);
+    window.location.href = `tel:${phone}`;
+  } else {
+    showToast(`${name} has not added a phone number yet.`);
+  }
 };
 
 async function loadWorkers() {
@@ -100,6 +178,12 @@ async function loadWorkers() {
 }
 
 micBtn.addEventListener("click", () => {
+  if (!currentUser) {
+    showToast("Please sign in with your name & mobile number first.");
+    signInModal.classList.remove("hidden");
+    return;
+  }
+
   if (!SpeechRecognition) {
     setStatus("Web Speech API is not supported in this browser. Please open in Google Chrome.", true);
     return;
@@ -122,7 +206,12 @@ micBtn.addEventListener("click", () => {
       const res = await fetch("/api/voice-profile", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript, language: selectedLang })
+        body: JSON.stringify({
+          transcript,
+          language: selectedLang,
+          name: currentUser.name,
+          phone: currentUser.phone
+        })
       });
       const data = await res.json();
 
@@ -137,7 +226,7 @@ micBtn.addEventListener("click", () => {
       extAvail.textContent = data.availability;
       extractedCard.classList.remove("hidden");
 
-      showToast(`Registered ${data.role} in ${data.location}`);
+      showToast(`Registered ${data.name} (${data.role}) in ${data.location}`);
       loadWorkers();
     } catch (err) {
       setStatus("Network error while contacting backend.", true);
@@ -161,4 +250,5 @@ searchEl.addEventListener("input", () => {
   loadWorkers();
 });
 
+updateSignInUI();
 loadWorkers();
