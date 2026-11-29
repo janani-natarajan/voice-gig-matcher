@@ -12,6 +12,8 @@ app = Flask(__name__)
 DB_PATH = os.path.join("data", "workers.db")
 os.makedirs("data", exist_ok=True)
 
+ACTIVE_MODEL = None
+
 
 def init_db():
     with sqlite3.connect(DB_PATH) as conn:
@@ -28,6 +30,35 @@ def init_db():
             )
             """
         )
+
+
+def get_active_model(client):
+    global ACTIVE_MODEL
+    if ACTIVE_MODEL:
+        return ACTIVE_MODEL
+
+    preferred = [
+        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+        "meta/llama-4-maverick-17b-128e-instruct",
+        "meta/llama-4-scout-17b-16e-instruct",
+        "qwen/qwen2.5-7b-instruct",
+        "mistralai/mistral-7b-instruct-v0.3",
+    ]
+    available = [m.id for m in client.models.list().data]
+
+    for model in preferred:
+        if model in available:
+            ACTIVE_MODEL = model
+            return ACTIVE_MODEL
+
+    for mid in available:
+        lower = mid.lower()
+        if "instruct" in lower and not any(x in lower for x in ("embed", "reward", "guard", "vision")):
+            ACTIVE_MODEL = mid
+            return ACTIVE_MODEL
+
+    ACTIVE_MODEL = available[0]
+    return ACTIVE_MODEL
 
 
 def parse_with_nvidia(transcript: str, language: str):
@@ -50,7 +81,7 @@ def parse_with_nvidia(transcript: str, language: str):
     """
 
     completion = client.chat.completions.create(
-        model="meta/llama-3.3-70b-instruct",
+        model=get_active_model(client),
         messages=[{"role": "user", "content": prompt}],
         temperature=0.1,
         max_tokens=200,
@@ -119,5 +150,6 @@ def create_voice_profile():
 init_db()
 
 if __name__ == "__main__":
-    print("Starting Voice Gig Matcher at http://localhost:5000 ...", flush=True)
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    port = int(os.environ.get("PORT", 5000))
+    print(f"Starting Nira Connect at http://localhost:{port} ...", flush=True)
+    app.run(host="0.0.0.0", port=port, debug=False)
