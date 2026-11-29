@@ -3,127 +3,125 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voice Gig Matcher</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 24px; background: #f7f8fa; color: #1f2937; }
-    h1 { margin-bottom: 4px; }
-    .subtitle { color: #6b7280; margin-bottom: 24px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-    select, input { width: 100%; padding: 10px; margin: 8px 0 14px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; }
-    .mic-btn { width: 100%; padding: 16px; font-size: 16px; font-weight: 600; border: none; border-radius: 10px; background: #2563eb; color: #fff; cursor: pointer; }
-    .mic-btn.recording { background: #dc2626; }
-    .status { margin-top: 12px; font-size: 14px; color: #374151; min-height: 20px; }
-    .error { color: #dc2626; font-weight: 500; }
-    .worker-item { border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
-    .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .hire-btn { margin-top: 8px; padding: 6px 12px; border: none; border-radius: 6px; background: #16a34a; color: #fff; cursor: pointer; font-size: 13px; }
-  </style>
+  <title>KaamVaani — Voice-First Gig Work Matcher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body>
-  <h1>Voice-First Gig Work Matcher</h1>
-  <p class="subtitle">Speak in your language to create a worker profile. Contractors match instantly.</p>
+  <div class="bg-glow"></div>
 
-  <div class="grid">
-    <!-- Worker View -->
-    <div class="card">
-      <h2>Worker: Speak to Register</h2>
-      <label for="lang">Language</label>
-      <select id="lang">
-        <option value="en-IN">English (India)</option>
-        <option value="ta-IN">Tamil (தமிழ்)</option>
-        <option value="hi-IN">Hindi (हिन्दी)</option>
-      </select>
-
-      <button id="micBtn" class="mic-btn">Tap & Speak</button>
-      <p style="font-size: 13px; color: #6b7280; margin-top: 10px;">
-        Example: "I am a plumber available for the next 2 days in Velachery"
-      </p>
-      <div id="status" class="status"></div>
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" x2="12" y1="19" y2="22"/>
+        </svg>
+      </div>
+      <div>
+        <span class="brand-name">KaamVaani</span>
+        <span class="brand-tag">Build for Bharat</span>
+      </div>
     </div>
-
-    <!-- Contractor View -->
-    <div class="card">
-      <h2>Contractor: Available Workers</h2>
-      <input id="search" type="text" placeholder="Filter by role or location (e.g., Plumber, Velachery)" />
-      <div id="workerList"></div>
+    <div class="nav-pill">
+      <span class="live-dot"></span>
+      <span>AI Voice Matching Live</span>
     </div>
-  </div>
+  </header>
 
-  <script>
-    const micBtn = document.getElementById("micBtn");
-    const statusEl = document.getElementById("status");
-    const langEl = document.getElementById("lang");
-    const searchEl = document.getElementById("search");
-    const workerList = document.getElementById("workerList");
+  <main class="container">
+    <section class="hero">
+      <h1>Speak Your Skill. <span class="accent">Get Hired Today.</span></h1>
+      <p>Zero typing, zero forms. Informal workers register in seconds using regional voice; local contractors discover and hire instantly.</p>
+    </section>
 
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    async function loadWorkers() {
-      const q = encodeURIComponent(searchEl.value);
-      const res = await fetch(`/api/workers?role=${q}`);
-      const workers = await res.json();
-      if (!workers.length) {
-        workerList.innerHTML = "<p style='color:#6b7280;'>No workers registered yet.</p>";
-        return;
-      }
-      workerList.innerHTML = workers.map(w => `
-        <div class="worker-item">
-          <span class="badge">${w.role}</span>
-          <p style="margin: 6px 0 2px;"><strong>Location:</strong> ${w.location}</p>
-          <p style="margin: 2px 0;"><strong>Availability:</strong> ${w.availability}</p>
-          <p style="margin: 4px 0; font-size: 12px; color: #6b7280;">"${w.transcript}"</p>
-          <button class="hire-btn" onclick="alert('Calling ${w.role} in ${w.location}...')">Call & Hire</button>
+    <div class="workspace">
+      <!-- LEFT: WORKER VOICE PANEL -->
+      <section class="panel worker-panel">
+        <div class="panel-header">
+          <span class="step-badge">For Workers</span>
+          <h2>Voice Registration</h2>
+          <p>Choose your language, tap the mic, and speak naturally.</p>
         </div>
-      `).join("");
-    }
 
-    micBtn.addEventListener("click", () => {
-      if (!SpeechRecognition) {
-        statusEl.innerHTML = "<span class='error'>Web Speech API is not supported in this browser. Use Chrome.</span>";
-        return;
-      }
-      const recognition = new SpeechRecognition();
-      recognition.lang = langEl.value;
-      recognition.interimResults = false;
+        <div class="lang-selector" role="group" aria-label="Select Language">
+          <button class="lang-pill active" data-lang="en-IN">English (IN)</button>
+          <button class="lang-pill" data-lang="ta-IN">தமிழ் (Tamil)</button>
+          <button class="lang-pill" data-lang="hi-IN">हिन्दी (Hindi)</button>
+        </div>
 
-      micBtn.classList.add("recording");
-      micBtn.textContent = "Listening...";
-      statusEl.textContent = "Speak now...";
+        <div class="mic-stage">
+          <button id="micBtn" class="mic-orb" aria-label="Tap to speak">
+            <span class="pulse-ring"></span>
+            <span class="pulse-ring delay"></span>
+            <svg class="mic-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </button>
+          <p id="micLabel" class="mic-label">Tap &amp; Speak</p>
+        </div>
 
-      recognition.onresult = async (event) => {
-        const transcript = event.results[0][0].transcript;
-        statusEl.textContent = `Heard: "${transcript}" — Processing...`;
+        <div id="statusBox" class="status-box hidden">
+          <div id="status" class="status-text"></div>
+        </div>
 
-        const res = await fetch("/api/voice-profile", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ transcript, language: langEl.value })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          statusEl.innerHTML = `<span class="error">${data.error}</span>`;
-        } else {
-          statusEl.textContent = `Profile created: ${data.role} in ${data.location} (${data.availability})`;
-          loadWorkers();
-        }
-      };
+        <div id="extractedCard" class="extracted-card hidden">
+          <div class="extracted-header">
+            <span>AI Structured Micro-Profile</span>
+            <span class="ai-chip">Llama 3.1</span>
+          </div>
+          <div class="extracted-grid">
+            <div><small>Role</small><strong id="extRole">—</strong></div>
+            <div><small>Location</small><strong id="extLoc">—</strong></div>
+            <div><small>Availability</small><strong id="extAvail">—</strong></div>
+          </div>
+        </div>
 
-      recognition.onerror = (e) => {
-        statusEl.innerHTML = `<span class="error">Voice error: ${e.error}</span>`;
-      };
+        <div class="sample-box">
+          <span class="sample-title">Try saying:</span>
+          <p id="samplePhrase">"I am a plumber available for the next 2 days in Velachery"</p>
+        </div>
+      </section>
 
-      recognition.onend = () => {
-        micBtn.classList.remove("recording");
-        micBtn.textContent = "Tap & Speak";
-      };
+      <!-- RIGHT: CONTRACTOR DASHBOARD -->
+      <section class="panel contractor-panel">
+        <div class="panel-header row-between">
+          <div>
+            <span class="step-badge green">For Contractors</span>
+            <h2>Available Workers</h2>
+          </div>
+          <div class="count-badge">
+            <span id="workerCount">0</span> Ready
+          </div>
+        </div>
 
-      recognition.start();
-    });
+        <div class="search-wrap">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input id="search" type="text" placeholder="Filter by skill or area (e.g., Plumber, Velachery)..." />
+        </div>
 
-    searchEl.addEventListener("input", loadWorkers);
-    loadWorkers();
-  </script>
+        <div class="filter-chips">
+          <button class="chip active" data-filter="">All</button>
+          <button class="chip" data-filter="Plumber">Plumber</button>
+          <button class="chip" data-filter="Electrician">Electrician</button>
+          <button class="chip" data-filter="Carpenter">Carpenter</button>
+          <button class="chip" data-filter="Painter">Painter</button>
+        </div>
+
+        <div id="workerList" class="worker-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
