@@ -19,8 +19,20 @@ def init_db():
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
             """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                phone TEXT NOT NULL UNIQUE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS workers (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL DEFAULT 'Anonymous',
+                phone TEXT NOT NULL DEFAULT 'Not provided',
                 transcript TEXT NOT NULL,
                 role TEXT NOT NULL,
                 location TEXT NOT NULL,
@@ -30,6 +42,12 @@ def init_db():
             )
             """
         )
+        # Safely add columns if an older workers.db already exists
+        cols = [row[1] for row in conn.execute("PRAGMA table_info(workers)").fetchall()]
+        if "name" not in cols:
+            conn.execute("ALTER TABLE workers ADD COLUMN name TEXT NOT NULL DEFAULT 'Anonymous'")
+        if "phone" not in cols:
+            conn.execute("ALTER TABLE workers ADD COLUMN phone TEXT NOT NULL DEFAULT 'Not provided'")
 
 
 def get_active_model(client):
@@ -38,11 +56,10 @@ def get_active_model(client):
         return ACTIVE_MODEL
 
     preferred = [
-        "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-        "meta/llama-4-maverick-17b-128e-instruct",
-        "meta/llama-4-scout-17b-16e-instruct",
         "qwen/qwen2.5-7b-instruct",
         "mistralai/mistral-7b-instruct-v0.3",
+        "meta/llama-4-scout-17b-16e-instruct",
+        "meta/llama-4-maverick-17b-128e-instruct",
     ]
     available = [m.id for m in client.models.list().data]
 
@@ -53,7 +70,7 @@ def get_active_model(client):
 
     for mid in available:
         lower = mid.lower()
-        if "instruct" in lower and not any(x in lower for x in ("embed", "reward", "guard", "vision")):
+        if "instruct" in lower and not any(x in lower for x in ("embed", "reward", "guard", "vision", "nemotron")):
             ACTIVE_MODEL = mid
             return ACTIVE_MODEL
 
@@ -84,10 +101,11 @@ def parse_with_nvidia(transcript: str, language: str):
         model=get_active_model(client),
         messages=[{"role": "user", "content": prompt}],
         temperature=0.1,
-        max_tokens=200,
+        max_tokens=512,
     )
 
     text = completion.choices[0].message.content.strip()
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if not match:
         raise ValueError("Model did not return valid JSON.")
@@ -97,6 +115,26 @@ def parse_with_nvidia(transcript: str, language: str):
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/api/signin", methods=["POST"])
+def signin():
+    data = request.get_json() or {}
+    name = data.get("name", "").strip()
+    phone = re.sub(r"\D", "", data.get("phone", ""))
+
+    if not name:
+        return jsonify({"error": "Please enter your name."}), 400
+    if len(phone) < 10:
+        return jsonify({"error": "Please enter a valid 10-digit mobile number."}), 400
+
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            "INSERT INTO users (name, phone) VALUES (?, ?) ON CONFLICT(phone) DO UPDATE SET name=excluded.name",
+            (name, phone),
+        )
+
+    return jsonify({"name": name, "phone": phone}), 200
 
 
 @app.route("/api/workers", methods=["GET"])
@@ -120,6 +158,8 @@ def create_voice_profile():
     data = request.get_json() or {}
     transcript = data.get("transcript", "").strip()
     language = data.get("language", "en-IN")
+    name = data.get("name", "").strip() or "Anonymous"
+    phone = data.get("phone", "").strip() or "Not provided"
 
     if not transcript:
         return jsonify({"error": "No speech detected. Please try again."}), 400
@@ -133,8 +173,10 @@ def create_voice_profile():
 
     with sqlite3.connect(DB_PATH) as conn:
         cursor = conn.execute(
-            "INSERT INTO workers (transcript, role, location, availability, language) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO workers (name, phone, transcript, role, location, availability, language) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
+                name,
+                phone,
                 transcript,
                 parsed.get("role", "Not specified"),
                 parsed.get("location", "Not specified"),
@@ -144,7 +186,7 @@ def create_voice_profile():
         )
         worker_id = cursor.lastrowid
 
-    return jsonify({"id": worker_id, **parsed, "transcript": transcript}), 201
+    return jsonify({"id": worker_id, "name": name, "phone": phone, **parsed, "transcript": transcript}), 201
 
 
 init_db()

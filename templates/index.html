@@ -15,7 +15,6 @@
   <header class="navbar">
     <div class="brand">
       <div class="brand-logo-container">
-        <!-- Make sure to place your logo image in /static/logo.png -->
         <img src="{{ url_for('static', filename='logo.jpeg') }}" alt="Nira Logo" class="brand-logo" onerror="this.style.display='none'; document.querySelector('.fallback-brand-icon').style.display='grid';" />
         <div class="fallback-brand-icon" style="display: none;">N</div>
       </div>
@@ -24,9 +23,12 @@
         <span class="brand-tag">Build for Bharat</span>
       </div>
     </div>
-    <div class="nav-pill">
-      <span class="live-dot"></span>
-      <span>AI Voice Matching Live</span>
+    <div class="nav-actions">
+      <div class="nav-pill">
+        <span class="live-dot"></span>
+        <span>AI Voice Matching Live</span>
+      </div>
+      <button id="openSignInBtn" class="signin-btn">Sign In</button>
     </div>
   </header>
 
@@ -71,7 +73,7 @@
         <div id="extractedCard" class="extracted-card hidden">
           <div class="extracted-header">
             <span>AI Structured Micro-Profile</span>
-            <span class="ai-chip">Llama 3.1</span>
+            <span class="ai-chip">NVIDIA NIM</span>
           </div>
           <div class="extracted-grid">
             <div><small>Role</small><strong id="extRole">—</strong></div>
@@ -117,6 +119,29 @@
       </section>
     </div>
   </main>
+
+  <!-- SIGN IN MODAL -->
+  <div id="signInModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Sign In to Nira Connect</h3>
+        <button id="closeSignInBtn" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-sub">Add your name and mobile number so contractors can contact you directly.</p>
+      <form id="signInForm" class="signin-form">
+        <label>
+          Full Name
+          <input id="userNameInput" type="text" placeholder="e.g., Ramesh Kumar" required />
+        </label>
+        <label>
+          Mobile Number
+          <input id="userPhoneInput" type="tel" placeholder="e.g., 9876543210" maxlength="15" required />
+        </label>
+        <p id="signInError" class="form-error hidden"></p>
+        <button type="submit" class="submit-signin-btn">Save &amp; Continue</button>
+      </form>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
 
