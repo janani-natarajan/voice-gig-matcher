@@ -78,6 +78,27 @@ def get_active_model(client):
     return ACTIVE_MODEL
 
 
+def fallback_parse(transcript: str):
+    text = transcript.lower()
+    roles = [
+        "plumber", "electrician", "carpenter", "painter", "mason",
+        "driver", "cleaner", "welder", "mechanic", "cook", "helper"
+    ]
+    role = next((r.capitalize() for r in roles if r in text), "General Worker")
+
+    loc_match = re.search(r"\b(?:in|at|near|from)\s+([a-zA-Z\s]{2,25})", transcript, re.IGNORECASE)
+    location = loc_match.group(1).strip(" .,!?") if loc_match else "Chennai"
+
+    avail_match = re.search(
+        r"\b(today|tomorrow|next\s+\d+\s+\w+|this\s+\w+|for\s+\d+\s+\w+|available\s+now)\b",
+        transcript,
+        re.IGNORECASE,
+    )
+    availability = avail_match.group(0).capitalize() if avail_match else "Immediate"
+
+    return {"role": role, "location": location, "availability": availability}
+
+
 def parse_with_nvidia(transcript: str, language: str):
     api_key = os.getenv("NVIDIA_API_KEY")
     if not api_key or api_key == "your_nvidia_api_key_here":
@@ -88,28 +109,42 @@ def parse_with_nvidia(transcript: str, language: str):
         api_key=api_key,
     )
 
-    prompt = f"""
-    Extract structured gig-worker details from this spoken transcript ({language}).
-    Return ONLY a valid JSON object with keys: "role", "location", "availability".
-    Use simple English values (e.g., "Plumber", "Velachery, Chennai", "Next 2 days").
-    If a field is missing, use "Not specified". Do not include any extra text.
-
-    Transcript: "{transcript}"
-    """
-
     completion = client.chat.completions.create(
         model=get_active_model(client),
-        messages=[{"role": "user", "content": prompt}],
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You are a JSON extractor. Output ONLY a raw JSON object with keys "
+                    '"role", "location", and "availability" in simple English. '
+                    "No markdown, no explanation, no extra text."
+                ),
+            },
+            {
+                "role": "user",
+                "content": f'Language: {language}\nTranscript: "{transcript}"',
+            },
+        ],
         temperature=0.1,
         max_tokens=512,
     )
 
-    text = completion.choices[0].message.content.strip()
+    text = (completion.choices[0].message.content or "").strip()
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if not match:
-        raise ValueError("Model did not return valid JSON.")
-    return json.loads(match.group(0)), None
+    match = re.search(r"\{[^{}]*\}", text, re.DOTALL)
+
+    if match:
+        try:
+            data = json.loads(match.group(0))
+            return {
+                "role": str(data.get("role") or "Not specified"),
+                "location": str(data.get("location") or "Not specified"),
+                "availability": str(data.get("availability") or "Not specified"),
+            }, None
+        except json.JSONDecodeError:
+            pass
+
+    return fallback_parse(transcript), None
 
 
 @app.route("/")
