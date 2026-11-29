@@ -1,9 +1,9 @@
 :root {
   --bg: #faf9f6;
   --surface: #ffffff;
-  --text: #0f172a;
+  --text: #3c141d; /* Deep Burgundy to match NIRA branding */
   --muted: #64748b;
-  --border: #e2e8f0;
+  --border: #f0e6e8; /* Warm border */
   --primary: #ea580c;
   --primary-hover: #c2410c;
   --primary-soft: #fff7ed;
@@ -55,10 +55,28 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
-.brand-icon {
+.brand-logo-container {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--border);
+}
+
+.brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fallback-brand-icon {
   width: 40px;
   height: 40px;
   border-radius: 12px;
@@ -66,14 +84,16 @@ body {
   color: #fff;
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.25);
+  font-weight: 800;
+  font-size: 20px;
 }
 
 .brand-name {
   display: block;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 20px;
   letter-spacing: -0.02em;
+  color: #3c141d; /* Elegant branding burgundy */
 }
 
 .brand-tag {

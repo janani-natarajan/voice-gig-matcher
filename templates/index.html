@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KaamVaani — Voice-First Gig Work Matcher</title>
+  <title>Nira Connect — Voice-First Gig Work Matcher</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -14,15 +14,13 @@
 
   <header class="navbar">
     <div class="brand">
-      <div class="brand-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-          <line x1="12" x2="12" y1="19" y2="22"/>
-        </svg>
+      <div class="brand-logo-container">
+        <!-- Make sure to place your logo image in /static/logo.png -->
+        <img src="{{ url_for('static', filename='logo.jpeg') }}" alt="Nira Logo" class="brand-logo" onerror="this.style.display='none'; document.querySelector('.fallback-brand-icon').style.display='grid';" />
+        <div class="fallback-brand-icon" style="display: none;">N</div>
       </div>
       <div>
-        <span class="brand-name">KaamVaani</span>
+        <span class="brand-name">Nira Connect</span>
         <span class="brand-tag">Build for Bharat</span>
       </div>
     </div>
