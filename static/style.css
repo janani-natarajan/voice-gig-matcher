@@ -150,6 +150,24 @@ body {
   opacity: 0.9;
 }
 
+.signout-btn {
+  background: var(--surface);
+  color: var(--danger);
+  border: 1px solid #fecaca;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.signout-btn:hover {
+  background: #fef2f2;
+  border-color: var(--danger);
+}
+
 /* Container & Hero */
 .container {
   max-width: 1140px;

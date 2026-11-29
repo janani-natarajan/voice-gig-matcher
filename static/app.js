@@ -14,6 +14,7 @@ const workerCount = document.getElementById("workerCount");
 const toastEl = document.getElementById("toast");
 
 const openSignInBtn = document.getElementById("openSignInBtn");
+const signOutBtn = document.getElementById("signOutBtn");
 const signInModal = document.getElementById("signInModal");
 const closeSignInBtn = document.getElementById("closeSignInBtn");
 const signInForm = document.getElementById("signInForm");
@@ -38,8 +39,10 @@ const SAMPLES = {
 function updateSignInUI() {
   if (currentUser) {
     openSignInBtn.textContent = `${currentUser.name} (${currentUser.phone})`;
+    signOutBtn.classList.remove("hidden");
   } else {
     openSignInBtn.textContent = "Sign In";
+    signOutBtn.classList.add("hidden");
   }
 }
 
@@ -63,6 +66,15 @@ openSignInBtn.addEventListener("click", () => {
   }
   signInError.classList.add("hidden");
   signInModal.classList.remove("hidden");
+});
+
+signOutBtn.addEventListener("click", () => {
+  localStorage.removeItem("niraUser");
+  currentUser = null;
+  userNameInput.value = "";
+  userPhoneInput.value = "";
+  updateSignInUI();
+  showToast("Signed out successfully.");
 });
 
 closeSignInBtn.addEventListener("click", () => {
